@@ -569,9 +569,9 @@ function fbCopiar(w, motivo) {
   box.innerHTML = `<div class="fallback"><span>${motivo} Copia la tabla, pégala en la celda A1 de un Excel nuevo y guárdalo. Ese es el plano.</span><button type="button" id="cp">Copiar tabla</button></div>`;
   $("#cp", box).onclick = async () => {
     const filas = filasOrdenadas();
-    const tsv = ["CC\tFecha\tHora\tTipo\tCentro de Costo\tComentario"].concat(filas.map(f => [f.cc, f.fecha, f.hora, f.tipo, f.punto, f.com || ""].join("\t"))).join("\n");
+    const tsv = ["CC\tFecha\tHora\tTipo\tCentro de Costo\tComentario"].concat(filas.map(f => [f.cc, f.fecha.split("-").reverse().join("/"), f.hora, f.tipo, nombrePunto(f.punto).cod, f.com || ""].join("\t"))).join("\n");
     const td = (v, fmt) => `<td${fmt ? ` style="mso-number-format:'${fmt}'"` : ""}>${esc(v)}</td>`;
-    const html = `<table><tr>${["CC", "Fecha", "Hora", "Tipo", "Centro de Costo", "Comentario"].map(h => td(h)).join("")}</tr>` + filas.map(f => `<tr>${td(f.cc, "0")}${td(f.fecha, "mm\\-dd\\-yy")}${td(f.hora, "h\\:mm")}${td(f.tipo)}${td(f.punto, "\\@")}${td(f.com || "")}</tr>`).join("") + `</table>`;
+    const html = `<table><tr>${["CC", "Fecha", "Hora", "Tipo", "Centro de Costo", "Comentario"].map(h => td(h)).join("")}</tr>` + filas.map(f => `<tr>${td(f.cc, "0")}${td(f.fecha.split("-").reverse().join("/"), "dd\\/mm\\/yyyy")}${td(f.hora, "h\\:mm")}${td(f.tipo)}${td(nombrePunto(f.punto).cod, "0")}${td(f.com || "")}</tr>`).join("") + `</table>`;
     try { await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([tsv], { type: "text/plain" }) })]); toast("Tabla copiada"); return; } catch (e) {}
     try { await navigator.clipboard.writeText(tsv); toast("Tabla copiada"); }
     catch (e) { const t = document.createElement("textarea"); t.value = tsv; t.style.cssText = "width:100%;height:90px;font-size:12px;border-radius:10px;border:1px solid var(--linea)"; box.firstChild.appendChild(t); t.select(); toast("Selecciona y copia el texto"); }
@@ -585,14 +585,14 @@ async function descargar(w) {
   filas.forEach((f, i) => {
     const r = i + 2; const [hh, mi] = f.hora.split(":").map(Number); const [y, m, d] = f.fecha.split("-").map(Number);
     ws["A" + r] = { t: "n", v: Number(f.cc) };
-    ws["B" + r] = { t: "n", v: (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000, z: "mm-dd-yy" };
+    ws["B" + r] = { t: "n", v: (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000, z: "dd/mm/yyyy" };
     ws["C" + r] = { t: "n", v: (hh * 60 + mi) / 1440, z: "h:mm" };
     ws["D" + r] = { t: "s", v: f.tipo };
-    ws["E" + r] = { t: "s", v: f.punto };
+    ws["E" + r] = { t: "n", v: Number(nombrePunto(f.punto).cod) };
     ws["F" + r] = { t: "s", v: f.com || "" };
   });
   ws["!ref"] = "A1:F" + (filas.length + 1);
-  ws["!cols"] = [{ wch: 14 }, { wch: 11 }, { wch: 8 }, { wch: 10 }, { wch: 30 }, { wch: 36 }];
+  ws["!cols"] = [{ wch: 14 }, { wch: 11 }, { wch: 8 }, { wch: 10 }, { wch: 16 }, { wch: 36 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Hoja1");
   const buf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
   const fechas = [...new Set(filas.map(f => f.fecha))].sort();
