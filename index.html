@@ -585,8 +585,8 @@ async function descargar(w) {
   filas.forEach((f, i) => {
     const r = i + 2; const [hh, mi] = f.hora.split(":").map(Number); const [y, m, d] = f.fecha.split("-").map(Number);
     ws["A" + r] = { t: "n", v: Number(f.cc) };
-    ws["B" + r] = { t: "n", v: (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000, z: "dd/mm/yyyy" };
-    ws["C" + r] = { t: "n", v: (hh * 60 + mi) / 1440, z: "h:mm" };
+    ws["B" + r] = { t: "n", v: (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000, z: "m/d/yy" };
+    ws["C" + r] = { t: "n", v: (hh * 60 + mi) / 1440, z: "h:mm;@" };
     ws["D" + r] = { t: "s", v: f.tipo };
     ws["E" + r] = { t: "n", v: Number(nombrePunto(f.punto).cod) };
     ws["F" + r] = { t: "s", v: f.com || "" };
